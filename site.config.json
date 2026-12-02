@@ -1,0 +1,14 @@
+{
+  "title": "RightPlace Feed Sample",
+  "description": "Sample posts for testing a RightPlace Channel.",
+  "baseUrl": "https://wiredwp.github.io/rightplace-feed-sample",
+  "feedLimit": 50,
+  "channel": {
+    "name": "RightPlace Feed Sample",
+    "description": "A sample Channel for testing RightPlace.",
+    "publisher": {
+      "name": "RightPlace",
+      "url": "https://rightplace.app/"
+    }
+  }
+}
