@@ -9,6 +9,9 @@ import { Marked } from "marked";
 export const KINDS = ["update", "tip", "release", "dev-log", "security"];
 export const RP_NS = "https://rightplace.app/ns/feed/1";
 const SUMMARY_LENGTH = 300;
+const MAX_CATEGORY = 40;
+const MAX_TAGS = 10;
+const MAX_TAG = 30;
 const MAX_APPLETS = 100;
 const APPLET_ID = /^@[^/\s]+\/[^/\s]+$/;
 
@@ -71,6 +74,23 @@ function readPost(postsDir, file, baseUrl) {
   const kind = data.kind ?? "dev-log";
   if (!KINDS.includes(kind)) fail(`unknown kind "${kind}" (expected ${KINDS.join(", ")})`);
 
+  const label = (value, max, what) => {
+    const out = typeof value === "string" ? value.trim() : "";
+    if (!out || [...out].length > max) fail(`${what} must be 1 to ${max} characters of text`);
+    return out;
+  };
+  const category =
+    data.category === undefined || data.category === null ? undefined : label(data.category, MAX_CATEGORY, "category");
+  if (data.tags !== undefined && data.tags !== null && !Array.isArray(data.tags)) fail("tags must be a list");
+  // Case-insensitive duplicates are dropped; the first spelling stays.
+  const byLower = new Map();
+  for (const value of data.tags ?? []) {
+    const tag = label(value, MAX_TAG, "tag");
+    if (!byLower.has(tag.toLowerCase())) byLower.set(tag.toLowerCase(), tag);
+  }
+  const tags = [...byLower.values()];
+  if (tags.length > MAX_TAGS) fail(`at most ${MAX_TAGS} tags`);
+
   const images = (data.images ?? []).map((image) => {
     const path = resolve(postsDir, String(image));
     if (!path.startsWith(resolve(postsDir, "assets") + sep) || !existsSync(path) || !statSync(path).isFile()) {
@@ -121,6 +141,8 @@ function readPost(postsDir, file, baseUrl) {
     date,
     author: data.author ? String(data.author) : "",
     kind,
+    category,
+    tags,
     summary,
     markdown,
     html,
@@ -140,10 +162,13 @@ function feedItem(post) {
     `      <guid isPermaLink="true">${escapeXml(post.url)}</guid>`,
     `      <pubDate>${post.date.toUTCString()}</pubDate>`,
     post.author && `      <dc:creator>${escapeXml(post.author)}</dc:creator>`,
-    `      <category>${post.kind}</category>`,
+    // Plain readers get the category first, then each tag.
+    ...[post.category, ...post.tags].filter(Boolean).map((name) => `      <category>${escapeXml(name)}</category>`),
     `      <description>${escapeXml(post.summary)}</description>`,
     `      <content:encoded>${cdata(post.html)}</content:encoded>`,
     `      <rp:kind>${post.kind}</rp:kind>`,
+    post.category && `      <rp:category>${escapeXml(post.category)}</rp:category>`,
+    ...post.tags.map((tag) => `      <rp:tag>${escapeXml(tag)}</rp:tag>`),
     `      <rp:markdown>${cdata(post.markdown)}</rp:markdown>`,
     ...post.images.map((url) => `      <rp:image url="${escapeXml(url)}"/>`),
     ...post.links.map(

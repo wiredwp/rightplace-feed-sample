@@ -133,6 +133,36 @@ test("accepts the security kind", () => {
   assert.match(read(root, "feed.xml"), /<rp:kind>security<\/rp:kind>/);
 });
 
+test("writes category and tags, category first in plain <category>", () => {
+  const root = site({
+    "posts/a.md": post('title: A\ndate: 2026-12-02\nkind: tip\ncategory: " R&D "\ntags: ["sync", "Docs", "SYNC"]'),
+  });
+  build({ root });
+  const feed = read(root, "feed.xml");
+  assert.deepEqual([...feed.matchAll(/<category>([^<]*)<\/category>/g)].map((m) => m[1]), ["R&amp;D", "sync", "Docs"]);
+  assert.ok(feed.includes("<rp:category>R&amp;D</rp:category>"));
+  assert.deepEqual([...feed.matchAll(/<rp:tag>([^<]*)<\/rp:tag>/g)].map((m) => m[1]), ["sync", "Docs"]);
+});
+
+test("writes no category elements without category or tags", () => {
+  const root = site({ "posts/a.md": post("title: A\ndate: 2026-12-02") });
+  build({ root });
+  assert.ok(!/<(rp:)?(category|tag)>/.test(read(root, "feed.xml")));
+});
+
+for (const [message, front] of [
+  ["category must be", 'category: ""'],
+  ["category must be", `category: "${"c".repeat(41)}"`],
+  ["tags must be a list", "tags: sync"],
+  ["tag must be", `tags: ["${"t".repeat(31)}"]`],
+  ["at most 10 tags", `tags: [${Array.from({ length: 11 }, (_, i) => `"t${i}"`)}]`],
+]) {
+  test(`fails and names the file: ${message}`, () => {
+    const root = site({ "posts/bad.md": post(`title: A\ndate: 2026-12-02\n${front}`) });
+    assert.throws(() => build({ root }), new RegExp(`posts/bad\\.md: ${message}`));
+  });
+}
+
 const applet = { id: "@a/one", name: "One", repository: "https://github.com/a/one" };
 
 test("writes channel.json with the posts and applets sections", () => {
