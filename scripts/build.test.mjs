@@ -163,6 +163,27 @@ for (const [message, front] of [
   });
 }
 
+test("writes the channel thumbnail and repository into channel.json", () => {
+  const channel = { name: "N", thumbnail: "icons/t.png", repository: "https://github.com/a/b" };
+  const root = site({ "icons/t.png": "png" }, { channel });
+  build({ root });
+  const document = JSON.parse(read(root, "channel.json"));
+  assert.equal(document.thumbnail, "icons/t.png");
+  assert.equal(document.repository, "https://github.com/a/b");
+  assert.ok(existsSync(join(root, "_site/icons/t.png")));
+});
+
+for (const [message, extra] of [
+  ["channel.thumbnail not found", { thumbnail: "icons/none.png" }],
+  ["channel.thumbnail must be", { thumbnail: "javascript:alert(1)" }],
+  ["channel.repository must be", { repository: "https://gitlab.com/a/b" }],
+]) {
+  test(`fails on a bad channel field: ${message}`, () => {
+    const root = site({}, { channel: { name: "N", ...extra } });
+    assert.throws(() => build({ root }), new RegExp(`site\\.config\\.json: ${message}`));
+  });
+}
+
 const applet = { id: "@a/one", name: "One", repository: "https://github.com/a/one" };
 
 test("writes channel.json with the posts and applets sections", () => {

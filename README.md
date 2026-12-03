@@ -10,7 +10,13 @@ Pages as post pages, an index and one RSS 2.0 `feed.xml`.
 
 The build writes `channel.json`, the one address RightPlace reads: the name and
 publisher from `channel` in `site.config.json`, the posts feed, and the Applets
-listed in `applets.json` (an array, may be empty):
+listed in `applets.json` (an array, may be empty).
+
+`channel.thumbnail` (optional) is a file under `icons/` or an http(s) address.
+`channel.repository` (optional) is `https://github.com/<owner>/<repo>`; its
+GitHub stars are shown as the Channel's followers.
+
+An `applets.json` example:
 
 ```json
 [{ "id": "@author/slug", "name": "Name", "repository": "https://github.com/author/slug",

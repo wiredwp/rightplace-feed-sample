@@ -232,6 +232,34 @@ function readApplets(root, baseUrl) {
   return items;
 }
 
+/** The optional `thumbnail` and `repository` of the channel, as RightPlace reads them. */
+function checkChannel(root, { thumbnail, repository }, baseUrl) {
+  const fail = (message) => {
+    throw new Error(`site.config.json: ${message}`);
+  };
+  if (thumbnail !== undefined) {
+    let url;
+    try {
+      url = new URL(thumbnail, `${baseUrl}/`);
+    } catch {
+      fail(`invalid channel.thumbnail: ${thumbnail}`);
+    }
+    if (typeof thumbnail !== "string" || !["http:", "https:"].includes(url.protocol)) {
+      fail(`channel.thumbnail must be http or https: ${thumbnail}`);
+    }
+    // A relative thumbnail is a file this site publishes, under icons/.
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(thumbnail)) {
+      const path = resolve(root, thumbnail);
+      if (!path.startsWith(resolve(root, "icons") + sep) || !existsSync(path)) {
+        fail(`channel.thumbnail not found under icons/: ${thumbnail}`);
+      }
+    }
+  }
+  if (repository !== undefined && !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/.test(repository)) {
+    fail(`channel.repository must be https://github.com/<owner>/<repo>: ${repository}`);
+  }
+}
+
 function channelJson(config, applets) {
   const document = {
     rightplace_channel: 1,
@@ -298,6 +326,7 @@ export function build({ root, outDir = join(root, "_site"), now = new Date() }) 
   config.baseUrl = config.baseUrl.replace(/\/+$/, "");
   const postsDir = join(root, "posts");
   if (!config.channel?.name?.trim()) throw new Error("site.config.json: channel.name is required");
+  checkChannel(root, config.channel, config.baseUrl);
   const applets = readApplets(root, config.baseUrl);
   const posts = readdirSync(postsDir)
     .filter((file) => file.endsWith(".md"))

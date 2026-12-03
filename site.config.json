@@ -9,6 +9,8 @@
     "publisher": {
       "name": "RightPlace",
       "url": "https://rightplace.app/"
-    }
+    },
+    "thumbnail": "icons/thumbnail.png",
+    "repository": "https://github.com/wiredwp/rightplace-feed-sample"
   }
 }
