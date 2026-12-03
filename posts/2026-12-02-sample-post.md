@@ -4,6 +4,7 @@ date: 2026-12-02
 author: "RightPlace"
 kind: update
 summary: "A sample post for checking how a Channel post looks on Home, with a thumbnail, formatting and a link."
+link: "https://rightplace.app/"
 images: ["assets/2026-12-02-sample-post/thumbnail.png"]
 links:
   - url: "https://rightplace.app/"
