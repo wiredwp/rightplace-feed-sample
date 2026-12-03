@@ -49,6 +49,7 @@ test("writes the feed, index, post page and assets with absolute URLs", () => {
   build({ root });
   const feed = read(root, "feed.xml");
   assert.match(feed, /<title>A &amp; B<\/title>/);
+  assert.match(feed, new RegExp(`<link>${BASE}/posts/a/</link>`));
   assert.match(feed, new RegExp(`<guid isPermaLink="true">${BASE}/posts/a/</guid>`));
   assert.match(feed, /<pubDate>Wed, 02 Dec 2026 00:00:00 GMT<\/pubDate>/);
   assert.match(feed, /<dc:creator>Ann<\/dc:creator>/);
@@ -103,6 +104,26 @@ for (const [name, front] of [
   test(`fails and names the file: ${name}`, () => {
     const root = site({ "posts/bad.md": post(front) });
     assert.throws(() => build({ root }), new RegExp(`posts/bad\\.md: .*${name}`));
+  });
+}
+
+test("link sets what the post opens; the guid stays the post page", () => {
+  const root = site({
+    "posts/a.md": post('title: A\ndate: 2026-12-02\nlink: "https://example.com/release?x=1&y=2"'),
+    "posts/b.md": post('title: B\ndate: 2026-12-01\nlink: "posts/a/"'),
+  });
+  build({ root });
+  const feed = read(root, "feed.xml");
+  assert.ok(feed.includes("<link>https://example.com/release?x=1&amp;y=2</link>"));
+  assert.ok(feed.includes(`<link>${BASE}/posts/a/</link>`));
+  assert.ok(feed.includes(`<guid isPermaLink="true">${BASE}/posts/a/</guid>`));
+  assert.ok(feed.includes(`<guid isPermaLink="true">${BASE}/posts/b/</guid>`));
+});
+
+for (const bad of ["javascript:alert(1)", "mailto:a@b.c"]) {
+  test(`fails on a link that is not http or https: ${bad}`, () => {
+    const root = site({ "posts/bad.md": post(`title: A\ndate: 2026-12-02\nlink: "${bad}"`) });
+    assert.throws(() => build({ root }), /posts\/bad\.md: link must be an http or https address/);
   });
 }
 

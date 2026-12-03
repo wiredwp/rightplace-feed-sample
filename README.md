@@ -32,6 +32,7 @@ author: "Name"
 draft: true                 # not built and not in the feed
 kind: dev-log               # update | tip | release | dev-log | security (default dev-log)
 summary: "..."              # default: first 300 characters of the text
+link: "https://..."         # what opens when a reader clicks the post; default: its page here
 images: ["assets/<slug>/a.png"]   # files under posts/assets/
 links:
   - url: "https://youtu.be/..."

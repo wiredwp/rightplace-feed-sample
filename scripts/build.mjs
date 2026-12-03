@@ -89,6 +89,20 @@ function readPost(postsDir, file, baseUrl) {
     };
   });
 
+  // `link` is what a reader opens from the post; default is the post's own page.
+  let link;
+  if (data.link !== undefined && data.link !== null && data.link !== "") {
+    try {
+      link = new URL(String(data.link), `${baseUrl}/`);
+    } catch {
+      fail(`link must be an http or https address: ${data.link}`);
+    }
+    if (link.protocol !== "http:" && link.protocol !== "https:") {
+      fail(`link must be an http or https address: ${data.link}`);
+    }
+    link = link.href;
+  }
+
   const slug = file.slice(0, -".md".length);
   const markdown = content.trim();
   const html = renderBody(markdown, baseUrl);
@@ -102,6 +116,7 @@ function readPost(postsDir, file, baseUrl) {
   return {
     slug,
     url: `${baseUrl}/posts/${encodeURIComponent(slug)}/`,
+    link,
     title: data.title.trim(),
     date,
     author: data.author ? String(data.author) : "",
@@ -121,7 +136,7 @@ function feedItem(post) {
   return [
     "    <item>",
     `      <title>${escapeXml(post.title)}</title>`,
-    `      <link>${escapeXml(post.url)}</link>`,
+    `      <link>${escapeXml(post.link ?? post.url)}</link>`,
     `      <guid isPermaLink="true">${escapeXml(post.url)}</guid>`,
     `      <pubDate>${post.date.toUTCString()}</pubDate>`,
     post.author && `      <dc:creator>${escapeXml(post.author)}</dc:creator>`,
