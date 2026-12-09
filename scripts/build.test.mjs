@@ -216,3 +216,56 @@ for (const [message, entry] of [
     assert.throws(() => build({ root }), new RegExp(`applets\\.json: item 2.*${message}`));
   });
 }
+
+const REPO = "https://github.com/a/channel";
+const tetris = { id: "@a/tetris", name: "Tetris", version: "0.1.0", description: "Tetris for two." };
+const withRepo = { channel: { name: "N", description: "D", publisher: { name: "P" }, repository: REPO } };
+
+test("lists an Applet kept under applets/<folder> with the Channel repository and its path", () => {
+  const root = site(
+    {
+      "applets/tetris/applet.json": JSON.stringify(tetris),
+      "applets/tetris/release/index.json": JSON.stringify({ current: "0.2.0" }),
+    },
+    withRepo,
+  );
+  build({ root });
+  assert.deepEqual(JSON.parse(read(root, "channel.json")).sections[1].items, [
+    {
+      id: "@a/tetris",
+      name: "Tetris",
+      repository: REPO,
+      path: "applets/tetris",
+      version: "0.2.0",
+      summary: "Tetris for two.",
+      description: "Tetris for two.",
+    },
+  ]);
+});
+
+test("an applets.json item with the same id adds to the folder Applet", () => {
+  const root = site(
+    {
+      "applets/tetris/applet.json": JSON.stringify(tetris),
+      "applets.json": JSON.stringify([{ id: "@a/tetris", summary: "Better.", icon: "icons/t.png" }, applet]),
+      "icons/t.png": "png",
+    },
+    withRepo,
+  );
+  build({ root });
+  const [first, second] = JSON.parse(read(root, "channel.json")).sections[1].items;
+  assert.equal(first.summary, "Better.");
+  assert.equal(first.icon, "icons/t.png");
+  assert.equal(first.version, "0.1.0");
+  assert.deepEqual(second, applet);
+});
+
+test("fails on an applets/ folder without applet.json", () => {
+  const root = site({ "applets/tetris/README.md": "x" }, withRepo);
+  assert.throws(() => build({ root }), /applets\/tetris: no applet\.json/);
+});
+
+test("fails on a folder Applet when the Channel has no repository", () => {
+  const root = site({ "applets/tetris/applet.json": JSON.stringify(tetris) });
+  assert.throws(() => build({ root }), /channel\.repository in site\.config\.json is required/);
+});

@@ -26,6 +26,20 @@ An `applets.json` example:
 `id`, `name` and an https `repository` are required. A bad entry fails the build.
 Listing an Applet only introduces its repository; it installs and certifies nothing.
 
+## Applets kept in this repository
+
+An Applet's source can live in this repository under `applets/<folder>/`; the
+build lists it with no `applets.json` entry. It reads `applet.json` (id, name,
+description) and, when the folder has one, `release/index.json` (`current`
+becomes `version`). The item carries `repository` (this Channel's
+`channel.repository`) and `path` (`applets/<folder>`). An `applets.json` item
+with the same `id` adds fields (icon, images, homepage, summary) and wins per
+field.
+
+RightPlace does not install from a folder of a repository yet: the row shows,
+but From Git reads only the top of a repository. See the design in the
+RightPlace repository, `docs/proposals/2026-12-09-applet-in-repository-folder.md`.
+
 ## Writing a post
 
 `posts/<slug>.md`; the file name is the slug.

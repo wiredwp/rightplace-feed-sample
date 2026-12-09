@@ -1,0 +1,28 @@
+{
+  "author": "wiredwp",
+  "categories": [],
+  "description": "Tetris for two, played across your devices.",
+  "folderTemplate": "rightplace/wiredwp/tetris/{slug}",
+  "resourceTypes": [
+    "wiredwp.tetris.item"
+  ],
+  "events": {
+    "publishes": [],
+    "subscribes": []
+  },
+  "frontend": {
+    "entry": "dist/index.js",
+    "mount": "mount"
+  },
+  "id": "@wiredwp/tetris",
+  "methods": [],
+  "name": "Tetris",
+  "schemaVersion": 2,
+  "scopes": [
+    "applet:state",
+    "resource_sync:manage",
+    "relay:ephemeral"
+  ],
+  "tools": [],
+  "version": "0.1.0"
+}

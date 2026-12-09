@@ -197,10 +197,64 @@ ${posts.map(feedItem).join("\n")}
 `;
 }
 
-/** The `items` of applets.json, checked with the rules RightPlace reads them by. */
-function readApplets(root, baseUrl) {
-  const items = JSON.parse(readFileSync(join(root, "applets.json"), "utf8"));
-  if (!Array.isArray(items)) throw new Error("applets.json: expected an array");
+const MAX_SUMMARY = 200;
+const MAX_DESCRIPTION = 2000;
+
+const clip = (text, max) => {
+  const chars = [...String(text).trim()];
+  return chars.length > max ? `${chars.slice(0, max - 1).join("")}…` : chars.join("");
+};
+
+/**
+ * One item per Applet kept in this repository under `applets/<folder>/`: id,
+ * name, version (the current release when the folder has release/index.json),
+ * summary, description, the Channel's `repository` and the folder as `path`.
+ */
+function folderApplets(root, repository) {
+  const dir = join(root, "applets");
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort()
+    .map((folder) => {
+      const path = `applets/${folder}`;
+      const fail = (message) => {
+        throw new Error(`${path}: ${message}`);
+      };
+      const manifest = join(dir, folder, "applet.json");
+      if (!existsSync(manifest)) fail("no applet.json");
+      if (!repository) fail("channel.repository in site.config.json is required for Applets kept under applets/");
+      const applet = JSON.parse(readFileSync(manifest, "utf8"));
+      let version = applet.version;
+      const index = join(dir, folder, "release", "index.json");
+      if (existsSync(index)) version = JSON.parse(readFileSync(index, "utf8")).current ?? version;
+      const item = { id: applet.id, name: applet.name, repository: repository.replace(/\/+$/, ""), path };
+      if (version) item.version = version;
+      if (applet.description?.trim()) {
+        item.summary = clip(applet.description, MAX_SUMMARY);
+        item.description = clip(applet.description, MAX_DESCRIPTION);
+      }
+      return item;
+    });
+}
+
+/**
+ * The Applets of the Channel, checked with the rules RightPlace reads them by:
+ * the Applets kept under `applets/`, then the items of applets.json. An
+ * applets.json item with the id of a folder Applet adds to it and wins per
+ * field (an icon, images, a homepage, a better summary).
+ */
+function readApplets(root, baseUrl, repository) {
+  const listed = JSON.parse(readFileSync(join(root, "applets.json"), "utf8"));
+  if (!Array.isArray(listed)) throw new Error("applets.json: expected an array");
+  const items = folderApplets(root, repository);
+  const fromFolders = items.length;
+  for (const entry of listed) {
+    const same = items.slice(0, fromFolders).findIndex((item) => item.id === entry?.id);
+    if (same === -1) items.push(entry);
+    else items[same] = { ...items[same], ...entry };
+  }
   if (items.length > MAX_APPLETS) throw new Error(`applets.json: at most ${MAX_APPLETS} items`);
   items.forEach((item, index) => {
     const fail = (message) => {
@@ -327,7 +381,7 @@ export function build({ root, outDir = join(root, "_site"), now = new Date() }) 
   const postsDir = join(root, "posts");
   if (!config.channel?.name?.trim()) throw new Error("site.config.json: channel.name is required");
   checkChannel(root, config.channel, config.baseUrl);
-  const applets = readApplets(root, config.baseUrl);
+  const applets = readApplets(root, config.baseUrl, config.channel.repository);
   const posts = readdirSync(postsDir)
     .filter((file) => file.endsWith(".md"))
     .map((file) => readPost(postsDir, file, config.baseUrl))
