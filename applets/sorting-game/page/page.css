@@ -1,0 +1,302 @@
+.sg-page {
+  position: relative;
+  min-height: 100%;
+  box-sizing: border-box;
+  padding: 16px 20px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  color: var(--sg-text);
+  background: linear-gradient(135deg, var(--sg-g1), var(--sg-g2), var(--sg-g3), var(--sg-g4));
+  background-size: 400% 400%;
+  animation: sg-drift 40s ease-in-out infinite;
+  overflow: hidden;
+  user-select: none;
+}
+
+@keyframes sg-drift {
+  0% { background-position: 0% 30%; }
+  50% { background-position: 100% 70%; }
+  100% { background-position: 0% 30%; }
+}
+
+.sg-page__toolbar {
+  width: 100%;
+  max-width: 980px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.sg-page__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.sg-page__stats {
+  display: flex;
+  gap: 14px;
+  color: var(--sg-muted);
+  flex-wrap: wrap;
+}
+
+.sg-page__actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sg-houses {
+  display: flex;
+  gap: 28px;
+  justify-content: center;
+  align-items: flex-end;
+  padding: 12px 28px 10px;
+  border-radius: 18px;
+  background: var(--sg-panel);
+  border: 1px solid var(--sg-border);
+}
+
+.sg-house {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  animation: sg-pop-in 420ms cubic-bezier(.2, 1.4, .4, 1);
+}
+
+.sg-house__img {
+  width: calc(20 * clamp(2.6px, var(--u) * 1.1, 4.4px));
+  height: calc(18 * clamp(2.6px, var(--u) * 1.1, 4.4px));
+  image-rendering: pixelated;
+  display: block;
+}
+
+.sg-house__label {
+  color: var(--sg-muted);
+  font-weight: 600;
+}
+
+.sg-message {
+  min-height: 1.4em;
+  color: var(--sg-muted);
+  text-align: center;
+}
+
+.sg-message--alert {
+  color: var(--sg-text);
+  font-weight: 600;
+}
+
+.sg-shelves {
+  display: grid;
+  gap: 22px 18px;
+  justify-content: center;
+}
+
+.sg-shelf {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: calc(2 * var(--u)) var(--u) 0;
+  border-radius: calc(3 * var(--u));
+  border: 2px solid transparent;
+}
+
+/* The shelf under a dragged cat, shown the same whether or not the cat may land there. */
+.sg-shelf--over {
+  background: var(--sg-over);
+}
+
+.sg-shelf--hint-from {
+  background: var(--sg-hint);
+}
+
+.sg-shelf--hint-to {
+  border-color: var(--sg-accent);
+  border-style: dashed;
+}
+
+.sg-shelf__slots {
+  display: flex;
+  align-items: flex-end;
+}
+
+.sg-shelf__slot {
+  width: calc(23 * var(--u));
+  height: calc(21 * var(--u));
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.sg-shelf__plank {
+  height: calc(3 * var(--u));
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--sg-wood-top), var(--sg-wood));
+  box-shadow: 0 calc(1.2 * var(--u)) 0 var(--sg-wood-edge), 0 calc(2.5 * var(--u)) calc(3.5 * var(--u)) var(--sg-shadow);
+}
+
+.sg-cat-wrap {
+  transform-origin: 50% 100%;
+  animation: sg-breathe 3.4s ease-in-out infinite;
+  touch-action: none;
+  user-select: none;
+}
+
+.sg-cat-wrap--movable {
+  cursor: grab;
+}
+
+.sg-cat {
+  width: calc(21 * var(--u));
+  height: calc(19 * var(--u));
+  image-rendering: pixelated;
+  display: block;
+  -webkit-user-drag: none;
+}
+
+.sg-cat--landed {
+  animation: sg-land 280ms ease-out;
+}
+
+/* Waits for the box to burst open, then pops out. */
+.sg-cat--revealed {
+  animation: sg-reveal 520ms cubic-bezier(.2, 1.5, .4, 1) 380ms both;
+}
+
+.sg-cat--hidden {
+  visibility: hidden;
+}
+
+.sg-box {
+  width: calc(18 * var(--u));
+  height: calc(15 * var(--u));
+  image-rendering: pixelated;
+  display: block;
+}
+
+/* The host's base styles cap images at 100% of their parent; the drag and
+   effect layers have no width of their own, so lift that cap for sprites. */
+.sg-page img {
+  max-width: none;
+  max-height: none;
+}
+
+.sg-drag {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.sg-box-fx {
+  position: absolute;
+  image-rendering: pixelated;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+
+.sg-drag__cat {
+  position: absolute;
+  image-rendering: pixelated;
+  transform-origin: 50% 0%;
+  animation: sg-dangle 1600ms ease-in-out infinite;
+  filter: drop-shadow(0 8px 6px var(--sg-shadow));
+}
+
+.sg-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.sg-ghost {
+  position: absolute;
+  image-rendering: pixelated;
+  will-change: transform;
+}
+
+.sg-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sg-veil);
+}
+
+.sg-overlay__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 32px;
+  border-radius: 18px;
+  background: var(--sg-card);
+  border: 1px solid var(--sg-border);
+  box-shadow: 0 12px 40px var(--sg-shadow);
+  animation: sg-pop-in 420ms cubic-bezier(.2, 1.4, .4, 1);
+}
+
+.sg-overlay__title {
+  margin: 0;
+  font-size: 22px;
+}
+
+.sg-overlay__cats {
+  display: flex;
+  gap: 4px;
+}
+
+.sg-overlay__cat {
+  width: 63px;
+  height: 57px;
+  image-rendering: pixelated;
+}
+
+.sg-overlay__actions {
+  display: flex;
+  gap: 6px;
+}
+
+@keyframes sg-pop-in {
+  0% { transform: scale(0.4); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes sg-breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.012, 1.035); }
+}
+
+/* A held cat sways gently from side to side. */
+@keyframes sg-dangle {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(5deg); }
+}
+
+@keyframes sg-land {
+  0% { transform: translateY(-14px); }
+  70% { transform: translateY(2px); }
+  100% { transform: translateY(0); }
+}
+
+@keyframes sg-reveal {
+  0% { transform: scale(0.3) translateY(10px); opacity: 0; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sg-page { animation: none; }
+  .sg-cat-wrap, .sg-drag__cat { animation: none; }
+}

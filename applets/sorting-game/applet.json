@@ -1,0 +1,52 @@
+{
+  "author": "wiredwp",
+  "categories": [],
+  "description": "Kitty Sort: drag pixel cats onto their colour until every shelf is clear. Saved per board and synced across your devices.",
+  "folderTemplate": "rightplace/wiredwp/sorting-game/{slug}",
+  "resourceTypes": [
+    "wiredwp.sorting-game.board"
+  ],
+  "events": {
+    "publishes": [],
+    "subscribes": []
+  },
+  "frontend": {
+    "entry": "dist/index.js",
+    "mount": "mount"
+  },
+  "id": "@wiredwp/sorting-game",
+  "methods": [],
+  "name": "Sorting Game",
+  "schemaVersion": 2,
+  "scopes": [
+    "applet:state",
+    "resourceDb:read",
+    "resourceDb:write",
+    "resource_sync:manage"
+  ],
+  "tools": [],
+  "version": "0.1.0",
+  "sync": {
+    "databases": [
+      {
+        "id": "game",
+        "engine": "sqlite",
+        "scope": "resource",
+        "filename": "sorting-game.db",
+        "schemaEpoch": 1,
+        "tables": {
+          "include": [
+            "game_state"
+          ],
+          "exclude": [],
+          "policies": {
+            "game_state": {
+              "identity": "natural-key",
+              "merge": "field-lww-preserve-loser"
+            }
+          }
+        }
+      }
+    ]
+  }
+}
