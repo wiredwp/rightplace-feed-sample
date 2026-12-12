@@ -12,7 +12,7 @@ import {
   analyse, applyClear, applyMove, canMove, findClear, generateLevel, isLost, isWon, moveCount, runLength, visibleCats,
 } from "./game";
 import {
-  type AppletStateLike, GameStore, LocalStore, type ResourceDbLike, type ResourceSyncLike, type SaveStore,
+  type AppletStateLike, GameStore, LocalStore, PairStore, type ResourceDbLike, type ResourceSyncLike,
   type Snapshot as SavedSnapshot, type SyncStatusLike, errorCode,
 } from "./save";
 import { type CatPose, boxSprite, catSprite, colorName, emptyHouseSprite, houseSprite, openBoxSprite, scruffSprite } from "./art";
@@ -128,9 +128,11 @@ function Page({ ctx }: { ctx: MountCtxLike }) {
   };
 
   // ---- Saving: one snapshot in the Resource's database, synced when sync is on.
-  const store = useMemo<SaveStore | null>(
-    () => (sdk.resourceDb ? new GameStore(sdk.resourceDb) : sdk.appletState ? new LocalStore(sdk.appletState) : null),
-    [sdk]);
+  const store = useMemo<PairStore | null>(() => {
+    const db = sdk.resourceDb ? new GameStore(sdk.resourceDb) : null;
+    const local = sdk.appletState ? new LocalStore(sdk.appletState) : null;
+    return db || local ? new PairStore(db, local) : null;
+  }, [sdk]);
   const writer = useMemo(() => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`, []);
   const [loaded, setLoaded] = useState(false);
   const [saveState, setSaveState] = useState<"none" | "saved" | "error">("none");
@@ -180,7 +182,7 @@ function Page({ ctx }: { ctx: MountCtxLike }) {
   useEffect(() => {
     if (!store || !store.synced || !loaded) return;
     const poll = window.setInterval(() => {
-      if (live.current.dragging) return;
+      if (live.current.dragging || !store.synced) return;
       store.load().then((saved) => {
         if (!saved || !alive.current || saved.writer === writer || saved.updatedAt <= lastStamp.current) return;
         if (live.current.dragging) return;
@@ -537,6 +539,7 @@ function Page({ ctx }: { ctx: MountCtxLike }) {
   const saveLabel = !store
     ? "Not saved"
     : saveState === "error" ? `Could not save${saveError ? ` (${saveError})` : ""}`
+    : !store.synced && store.dbError ? `Saved on this device; sync unavailable (${store.dbError})`
     : !store.synced ? "Saved on this device; open it as a project item to sync"
     : !sync?.enabled ? "Saved on this device"
     : sync.state === "blocked" ? `Sync paused${sync.code ? ` (${sync.code})` : ""}`

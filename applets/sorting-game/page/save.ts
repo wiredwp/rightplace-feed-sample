@@ -156,3 +156,50 @@ export class LocalStore implements SaveStore {
     await this.state.set({ scopeKey: LOCAL_KEY, valueJson: JSON.stringify(saved) });
   }
 }
+
+// Saves to this device's Applet State always, and to the item's database when
+// Core lets the page reach it. The local copy keeps the game across tab
+// switches even when the database is refused; the database copy is the one
+// that syncs. A refused database is not retried for the rest of the page's
+// life, so a missing permission does not repeat on every save.
+export class PairStore implements SaveStore {
+  private db: SaveStore | null;
+  private local: SaveStore | null;
+  private dbOff = false;
+  dbError = "";
+
+  constructor(db: SaveStore | null, local: SaveStore | null) {
+    this.db = db;
+    this.local = local;
+  }
+
+  get synced(): boolean {
+    return !!this.db && !this.dbOff;
+  }
+
+  private async onDb<T>(run: (db: SaveStore) => Promise<T>): Promise<T | null> {
+    if (!this.db || this.dbOff) return null;
+    try {
+      return await run(this.db);
+    } catch (e) {
+      this.dbOff = true;
+      this.dbError = errorCode(e);
+      if (!this.local) throw e;
+      return null;
+    }
+  }
+
+  async load(): Promise<Saved | null> {
+    const [fromDb, fromLocal] = await Promise.all([
+      this.onDb((db) => db.load()),
+      this.local ? this.local.load().catch(() => null) : Promise.resolve(null),
+    ]);
+    if (fromDb && fromLocal) return fromDb.updatedAt >= fromLocal.updatedAt ? fromDb : fromLocal;
+    return fromDb ?? fromLocal;
+  }
+
+  async save(saved: Saved): Promise<void> {
+    if (this.local) await this.local.save(saved);
+    await this.onDb((db) => db.save(saved));
+  }
+}
